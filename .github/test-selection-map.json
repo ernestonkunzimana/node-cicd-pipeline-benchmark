@@ -1,4 +1,4 @@
-﻿{
+{
   "unitPatterns": ["^src/utils/", "^src/lib/", "^src/helpers/"],
   "integrationPatterns": ["^src/api/", "^src/db/", "^src/services/", "^prisma/"],
   "e2ePatterns": ["^src/app/", "^src/pages/", "^src/components/", "^playwright.config.ts"]

@@ -29,17 +29,18 @@ export class LedgerRepository {
   }
 
   async ensureSchema(): Promise<void> {
-    await this.pool.query(\
-      CREATE TABLE IF NOT EXISTS ledger_entries (
-        id SERIAL PRIMARY KEY,
-        reference_code VARCHAR(64) UNIQUE NOT NULL,
-        account_id VARCHAR(64) NOT NULL,
-        amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
-        currency VARCHAR(3) NOT NULL,
-        status VARCHAR(16) NOT NULL DEFAULT 'PENDING',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-    \);
+    const sql = [
+      "CREATE TABLE IF NOT EXISTS ledger_entries (",
+      "  id SERIAL PRIMARY KEY,",
+      "  reference_code VARCHAR(64) UNIQUE NOT NULL,",
+      "  account_id VARCHAR(64) NOT NULL,",
+      "  amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),",
+      "  currency VARCHAR(3) NOT NULL,",
+      "  status VARCHAR(16) NOT NULL DEFAULT 'PENDING',",
+      "  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()",
+      ");"
+    ].join("\n");
+    await this.pool.query(sql);
   }
 
   async insertEntry(params: {
@@ -48,32 +49,35 @@ export class LedgerRepository {
     amountCents: number;
     currency: string;
   }): Promise<LedgerEntryRow> {
-    const result = await this.pool.query<LedgerEntryRow>(
-      \INSERT INTO ledger_entries (reference_code, account_id, amount_cents, currency, status)
-       VALUES (, , , , 'PENDING')
-       ON CONFLICT (reference_code) DO UPDATE SET reference_code = EXCLUDED.reference_code
-       RETURNING *\,
-      [params.referenceCode, params.accountId, params.amountCents, params.currency]
-    );
+    const sql = [
+      "INSERT INTO ledger_entries (reference_code, account_id, amount_cents, currency, status)",
+      "VALUES ($1, $2, $3, $4, 'PENDING')",
+      "ON CONFLICT (reference_code) DO UPDATE SET reference_code = EXCLUDED.reference_code",
+      "RETURNING *"
+    ].join("\n");
+    const result = await this.pool.query<LedgerEntryRow>(sql, [
+      params.referenceCode,
+      params.accountId,
+      params.amountCents,
+      params.currency
+    ]);
     return result.rows[0];
   }
 
   async settleEntry(referenceCode: string): Promise<LedgerEntryRow | null> {
-    const result = await this.pool.query<LedgerEntryRow>(
-      \UPDATE ledger_entries
-       SET status = 'SETTLED'
-       WHERE reference_code =  AND status = 'PENDING'
-       RETURNING *\,
-      [referenceCode]
-    );
+    const sql = [
+      "UPDATE ledger_entries",
+      "SET status = 'SETTLED'",
+      "WHERE reference_code = $1 AND status = 'PENDING'",
+      "RETURNING *"
+    ].join("\n");
+    const result = await this.pool.query<LedgerEntryRow>(sql, [referenceCode]);
     return result.rows[0] ?? null;
   }
 
   async listRecent(limit = 25): Promise<LedgerEntryRow[]> {
-    const result = await this.pool.query<LedgerEntryRow>(
-      \SELECT * FROM ledger_entries ORDER BY created_at DESC LIMIT \,
-      [limit]
-    );
+    const sql = "SELECT * FROM ledger_entries ORDER BY created_at DESC LIMIT $1";
+    const result = await this.pool.query<LedgerEntryRow>(sql, [limit]);
     return result.rows;
   }
 

@@ -11,7 +11,7 @@ test.beforeAll(async () => {
   await new Promise<void>((resolve) => {
     server = app.listen(0, "127.0.0.1", () => {
       const { port } = server.address() as AddressInfo;
-      baseUrl = \http://127.0.0.1:\\;
+      baseUrl = "http://127.0.0.1:" + port;
       resolve();
     });
   });
@@ -25,7 +25,7 @@ test("renders settlement dashboard and updates settled badge after API transitio
   page,
   request
 }) => {
-  await request.post(\\/api/v1/settlements\, {
+  await request.post(baseUrl + "/api/v1/settlements", {
     data: {
       referenceCode: "E2E-TX-9001",
       accountId: "acct-ops-01",
@@ -33,9 +33,9 @@ test("renders settlement dashboard and updates settled badge after API transitio
       currency: "RWF"
     }
   });
-  await request.post(\\/api/v1/settlements/E2E-TX-9001/settle\);
+  await request.post(baseUrl + "/api/v1/settlements/E2E-TX-9001/settle");
 
-  await page.goto(\\/dashboard\);
+  await page.goto(baseUrl + "/dashboard");
   await expect(page.locator("#settled-badge")).toHaveText("Settled: 1");
   await expect(page.locator('tr[data-code="E2E-TX-9001"]')).toContainText("SETTLED");
 });

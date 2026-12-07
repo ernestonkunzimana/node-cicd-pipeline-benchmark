@@ -63,19 +63,35 @@ export function createApp() {
     const rowsHtml = list
       .map(
         (e) =>
-          \<tr data-code="\"><td>\</td><td>\</td><td>\</td><td>\</td></tr>\
+          '<tr data-code="' +
+          e.referenceCode +
+          '"><td>' +
+          e.referenceCode +
+          "</td><td>" +
+          e.accountId +
+          "</td><td>" +
+          e.amountCents +
+          "</td><td>" +
+          e.status +
+          "</td></tr>"
       )
       .join("");
 
-    res.status(200).type("html").send(\<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8"><title>Settlement Ledger Ops</title></head>
-  <body>
-    <h1>Settlement Ledger Console</h1>
-    <span id="settled-badge">\</span>
-    <table><thead><tr><th>Code</th><th>Account</th><th>Cents</th><th>Status</th></tr></thead><tbody>\</tbody></table>
-  </body>
-</html>\);
+    const html = [
+      "<!doctype html>",
+      '<html lang="en">',
+      '<head><meta charset="utf-8"><title>Settlement Ledger Ops</title></head>',
+      "<body>",
+      "<h1>Settlement Ledger Console</h1>",
+      '<span id="settled-badge">' + badge + "</span>",
+      "<table><thead><tr><th>Code</th><th>Account</th><th>Cents</th><th>Status</th></tr></thead><tbody>" +
+        rowsHtml +
+        "</tbody></table>",
+      "</body>",
+      "</html>"
+    ].join("\n");
+
+    res.status(200).type("html").send(html);
   });
 
   return app;

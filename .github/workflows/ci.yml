@@ -1,0 +1,84 @@
+﻿name: CI Baseline Monolithic Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  monolithic-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Stage marker - Install
+        run: |
+          echo "STAGE_START:install"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Install dependencies (clean)
+        run: npm ci --no-audit --no-fund
+
+      - name: Stage marker - Lint and Typecheck
+        run: |
+          echo "STAGE_START:lint-typecheck"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Lint and Type-check
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Stage marker - Unit Tests
+        run: |
+          echo "STAGE_START:unit-tests"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Run unit tests
+        run: npm run test:unit
+
+      - name: Stage marker - Integration Tests
+        run: |
+          echo "STAGE_START:integration-tests"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Run integration tests
+        run: npm run test:integration
+
+      - name: Stage marker - E2E Tests
+        run: |
+          echo "STAGE_START:e2e-tests"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Install Playwright Chromium & run E2E tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: Stage marker - Build
+        run: |
+          echo "STAGE_START:build"
+          date +%s
+          df -h / | tail -1
+          free -m | head -2
+
+      - name: Build application
+        run: npm run build
